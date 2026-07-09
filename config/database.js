@@ -11,11 +11,13 @@ const pool = new Pool({
 async function connectDB() {
     const createJobTable=require("../models/Job.js");
     const createTable = require("../models/User.js");
+    const createApplication=require("../models/Application.js");
     try {
         await pool.query("SELECT NOW()");
         console.log("Database connected");
         await createTable(pool);
         await createJobTable(pool);
+        await createApplication(pool);
     } catch (err) {
         console.error("Database connection failed", err);
         process.exit(1);
