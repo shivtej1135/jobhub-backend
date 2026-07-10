@@ -116,5 +116,54 @@ const updateApplicationStatus = async (req, res) => {
     }
 };
 
-module.exports = { applyJob,getAllApplications,getJobApplicants,updateApplicationStatus }
+const uploadResume = async (req, res) => {
+    const applicationId = req.params.id;
+    const userId = req.user.id;
+
+    try {
+        // Check if a file was uploaded
+        if (!req.file) {
+            return res.status(400).json({
+                message: "Please upload a PDF resume"
+            });
+        }
+
+        const resumeURL = req.file.path;
+
+        // Check if the application exists and belongs to the logged-in user
+        const application = await pool.query(
+            `SELECT * FROM applications
+             WHERE id = $1 AND user_id = $2`,
+            [applicationId, userId]
+        );
+
+        if (application.rows.length === 0) {
+            return res.status(403).json({
+                message: "You are not authorized to upload a resume for this application"
+            });
+        }
+
+        // Update resume URL
+        const updatedApplication = await pool.query(
+            `UPDATE applications
+             SET resume_url = $1
+             WHERE id = $2
+             RETURNING *`,
+            [resumeURL, applicationId]
+        );
+
+        return res.status(200).json({
+            message: "Resume uploaded successfully",
+            application: updatedApplication.rows[0]
+        });
+
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+    }
+};
+
+module.exports = { applyJob,getAllApplications,getJobApplicants,updateApplicationStatus,uploadResume }
 

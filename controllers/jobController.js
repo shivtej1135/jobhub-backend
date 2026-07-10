@@ -19,12 +19,41 @@ const createJob = async(req,res)=>{
 }
 
 const getAllJobs=async(req,res)=>{
-    try{
-    const getJob=await pool.query(
-        `SELECT * FROM jobs`
-    );
-    return res.status(200).json({ jobs: getJob.rows });
-    }catch(err){
+    const{title, location, job_type, minSalary, maxSalary}=req.query;
+    let query = "SELECT * FROM jobs WHERE 1=1";
+    const values = [];
+try{
+    if (title) {
+    query += ` AND title ILIKE $${values.length + 1}`;
+    values.push(`%${title}%`); // Using % for a wildcard search
+    }
+    // Filter by location
+    if (location) {
+        query += ` AND location = $${values.length + 1}`;
+        values.push(location);
+    }
+    // Filter by job type
+    if (job_type) {
+        query += ` AND job_type = $${values.length + 1}`;
+        values.push(job_type);
+    }
+        // Minimum salary
+    if (minSalary) {
+        query += ` AND salary >= $${values.length + 1}`;
+        values.push(minSalary);
+    }
+        // Maximum salary
+    if (maxSalary) {
+        query += ` AND salary <= $${values.length + 1}`;
+        values.push(maxSalary);
+    }
+        const jobs = await pool.query(query, values);
+
+    return res.status(200).json({
+        jobs: jobs.rows
+    });
+
+}catch(err){
     console.error(err);
      return res.status(500).json({
             message: "Internal Server Error"
